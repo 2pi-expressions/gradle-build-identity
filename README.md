@@ -2,6 +2,7 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Build checks](https://github.com/2pi-expressions/gradle-build-identity/actions/workflows/check.yml/badge.svg)](https://github.com/2pi-expressions/gradle-build-identity/actions/workflows/check.yml)
+[![Gradle Plugin Portal](https://img.shields.io/gradle-plugin-portal/v/com.2pi-expressions.gradle.build-identity?label=Gradle%20Plugin%20Portal)](https://plugins.gradle.org/plugin/com.2pi-expressions.gradle.build-identity)
 
 When someone reports a problem with a built artifact, its version should tell
 you which build they ran. The Gradle Build Identity plugin combines your
