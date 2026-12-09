@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 The Gradle Build Identity Authors
+# SPDX-License-Identifier: Apache-2.0
+
+version = 1
+
+# Default for project files, including exact fixtures and non-commentable files.
+# An existing file notice takes precedence.
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 The Gradle Build Identity Authors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "gradle/wrapper/gradle-wrapper.jar"
+precedence = "override"
+SPDX-FileCopyrightText = "Gradle contributors"
+SPDX-License-Identifier = "Apache-2.0"
