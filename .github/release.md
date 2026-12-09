@@ -12,6 +12,9 @@ is on the main line, and Gradle derives the tag’s official version.
   and reports the bundle’s library count, file count and size.
 - `central` submits the bundle. With `RELEASE_PUBLISH=validate`, it drops a validated user-managed
   deployment. With `RELEASE_PUBLISH=true`, it waits for Maven Central to serve the matching bytes.
+  It accepts `SONATYPE_MAVEN_CENTRAL_USERNAME_PASSWORD_BASE64`. If that value cannot be decoded as a
+  `username:password` pair, the helper encodes `SONATYPE_MAVEN_CENTRAL_USERNAME` and
+  `SONATYPE_MAVEN_CENTRAL_PASSWORD` in memory. Provide credentials as Actions secrets.
   Both modes wait up to an hour and log the named deployment’s ID. If the wait expires, check that
   deployment in the Central Portal before rerunning the job. An automatic deployment can still finish.
   A retry can reuse the published version when the newly staged bytes match every published payload.

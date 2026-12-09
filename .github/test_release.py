@@ -131,6 +131,19 @@ class ReleaseTest(unittest.TestCase):
             ("POST", f"/status?id={deployment}"), ("DELETE", f"/deployment/{deployment}"),
         ])
 
+    def test_encodes_central_credentials_when_the_combined_secret_is_unusable(self):
+        combined = "SONATYPE_MAVEN_CENTRAL_USERNAME_PASSWORD_BASE64"
+        username = "SONATYPE_MAVEN_CENTRAL_USERNAME"
+        password = "SONATYPE_MAVEN_CENTRAL_PASSWORD"
+        pair = {username: "user", password: "pass"}
+        encoded = "dXNlcjpwYXNz"
+        self.assertEqual(release.central_token(pair), encoded)
+        self.assertEqual(release.central_token(pair | {combined: "user:pass"}), encoded)
+        self.assertEqual(release.central_token(pair | {combined: "dGVzdA=="}), encoded)
+        self.assertEqual(release.central_token(pair | {combined: "bmV3OnBhc3M="}), "bmV3OnBhc3M=")
+        with self.assertRaisesRegex(ValueError, "Set the Central token username and password together"):
+            release.central_token({username: "user", combined: "user:pass"})
+
     def test_times_out_a_pending_deployment_without_resubmitting(self):
         requested = []
         deployment = "00000000-0000-0000-0000-000000000002"

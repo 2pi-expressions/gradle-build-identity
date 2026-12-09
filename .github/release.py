@@ -5,6 +5,7 @@
 """Stage an exact tag and transfer its selected Maven publications."""
 
 import argparse
+from base64 import b64decode, b64encode
 from contextlib import contextmanager
 import hashlib
 import json
@@ -178,14 +179,29 @@ def stage(args):
         QUALITY_GATES_VERSION.write_text(gates_version + "\n")
 
 
+def central_token(env):
+    token = env.get("SONATYPE_MAVEN_CENTRAL_USERNAME_PASSWORD_BASE64")
+    if token:
+        try:
+            decoded_user, _, decoded_password = b64decode(token, validate=True).partition(b":")
+        except ValueError:
+            pass
+        else:
+            if decoded_user and decoded_password:
+                return token
+    username = env.get("SONATYPE_MAVEN_CENTRAL_USERNAME")
+    password = env.get("SONATYPE_MAVEN_CENTRAL_PASSWORD")
+    if username and password:
+        return b64encode(f"{username}:{password}".encode()).decode("ascii")
+    raise ValueError("Set the Central token username and password together or provide "
+                     "SONATYPE_MAVEN_CENTRAL_USERNAME_PASSWORD_BASE64 as a Base64 value.")
+
+
 def upload_central():
     require_hosted_submission()
     env = tag_environment()
-    token = os.environ.get("SONATYPE_MAVEN_CENTRAL_USERNAME_PASSWORD_BASE64")
-    if not token or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", token):
-        raise ValueError("Set SONATYPE_MAVEN_CENTRAL_USERNAME_PASSWORD_BASE64 for this publishing job.")
     name = f"{env['GITHUB_REPOSITORY'].split('/')[-1]}-{env['GITHUB_REF_NAME'][1:]}"
-    transfer_bundle(token, name=name, validate=not publishing_enabled())
+    transfer_bundle(central_token(env), name=name, validate=not publishing_enabled())
 
 
 def transfer_bundle(token, *, name, validate=False):
