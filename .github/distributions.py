@@ -131,6 +131,26 @@ def qualify_package(kind, target, app, version, scratch, viewer):
         check_version(Path(directory) / launcher, app, version)
 
 
+def add_windows_runtime(executable):
+    # Include only application-local redistributables imported by the launcher.
+    dependencies = subprocess.check_output(["dumpbin", "/dependents", executable], text=True, errors="replace")
+    libraries = sorted(set(re.findall(r"(?im)^\s*((?:vcruntime|msvcp|concrt)140(?:_[a-z0-9]+)?\.dll)\s*$",
+                                      dependencies.lower())))
+    if libraries:
+        root = Path(os.environ["VCToolsRedistDir"])
+        crt, = (root / "x64").glob("Microsoft.VC*.CRT")
+        for library in libraries:
+            shutil.copy2(crt / library, executable.parent / library)
+        notice = executable.parent / "licenses" / "microsoft-runtime.txt"
+        notice.parent.mkdir(exist_ok=True)
+        notice.write_text(
+            f"Microsoft Visual C++ Redistributable {root.name}\n"
+            f"Application-local files: {', '.join(libraries)}\n"
+            "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files\n",
+            encoding="utf-8",
+        )
+
+
 def linux_packages(app, description, version, arch, tree, scratch, viewer=False):
     nfpm = download_nfpm(scratch, arch)
     docs = f"/usr/share/doc/{app}"
@@ -186,6 +206,8 @@ def prepare_cli(project, app, description, version, target, system, arch, scratc
     shutil.copy2(images / executable, tree / executable)
     for library in images.glob("*.dll"):
         shutil.copy2(library, tree)
+    if system == "windows":
+        add_windows_runtime(tree / executable)
     check_version((tree / executable).resolve(), app, version)
     if project == "diaglog":
         report = subprocess.check_output([tree / executable, "query", "--format", "markdown",

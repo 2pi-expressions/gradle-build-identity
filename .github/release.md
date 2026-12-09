@@ -30,3 +30,24 @@ Plugin Portal task permits publication only with `RELEASE_PUBLISH=true`.
 
 Run `python3 -B .github/test_release.py` from the checkout to exercise the offline publication guard,
 bundle selection and Central upload protocol against a loopback stand-in.
+
+## Application distributions
+
+The pinned `distributions.py` helper runs from the application checkout. Each hosted job supplies
+its matching OS and processor and runs the native qualification tasks. The viewer also uses
+`JPACKAGE_JAVA_HOME` to bundle a tested Java runtime. Linux jobs build Debian, RPM and Arch packages
+with nFPM and execute the launchers after extracting each package. Linux native CLIs keep the
+Gradle build's UPX compression. The release jobs use uncompressed native binaries on macOS and Windows.
+
+For a candidate, run the application's **Checks** workflow with the distributions input enabled.
+For local reproduction, build from a full checkout with a supported native JDK and pass the same UTC
+minute as the candidate. On Linux the script also needs `dpkg-deb`, `rpm2cpio`, `cpio` and `zstd`.
+
+```sh
+python3 -B ../gradle-build-identity/.github/distributions.py build \
+  --project diaglog --target linux-x86_64 --build-id "$(date -u +%y%m%d%H%M)"
+```
+
+On a release tag, commands use the version from the tag. The release job collects the complete
+matrix, generates the architecture-selecting Homebrew casks and writes `SHA256SUMS` before
+contacting the publication services. Put the casks in the `Casks/` directory of a Homebrew tap.
