@@ -117,18 +117,19 @@ def download_nfpm(directory, arch):
     return binary
 
 
-def qualify_package(kind, target, app, version, scratch, viewer):
+def qualify_package(kind, target, app, version, scratch):
     with TemporaryDirectory(dir=scratch) as directory:
         if kind == "deb":
             run("dpkg-deb", "--extract", target, directory)
         elif kind == "rpm":
+            # Older cpio releases need the link's parent to exist before reading a symlink entry.
+            (Path(directory) / "usr/bin").mkdir(parents=True)
             archive = subprocess.check_output(["rpm2cpio", target])
             run("cpio", "--extract", "--make-directories", "--no-absolute-filenames", "--quiet",
                 cwd=directory, input=archive)
         else:
             run("tar", "--zstd", "--extract", "--file", target, "--directory", directory)
-        launcher = f"usr/lib/{app}/bin/{app}" if viewer else f"usr/bin/{app}"
-        check_version(Path(directory) / launcher, app, version)
+        check_version(Path(directory) / "usr/bin" / app, app, version)
 
 
 def add_windows_runtime(executable):
@@ -161,7 +162,7 @@ def linux_packages(app, description, version, arch, tree, scratch, viewer=False)
                            "Exec=diaglog-viewer\nCategories=Development;Utility;\n", encoding="utf-8")
         files = [
             {"src": str(tree), "dst": prefix, "type": "tree"},
-            {"src": f"{prefix}/bin/{app}", "dst": f"/usr/bin/{app}", "type": "symlink"},
+            {"src": f"../lib/{app}/bin/{app}", "dst": f"/usr/bin/{app}", "type": "symlink"},
             {"src": str(desktop), "dst": f"/usr/share/applications/{desktop.name}"},
         ]
     else:
@@ -194,7 +195,7 @@ def linux_packages(app, description, version, arch, tree, scratch, viewer=False)
         config.write_text(json.dumps(fields), encoding="utf-8")
         target = OUTPUT / f"{app}-{version}-linux-{arch}{suffix}"
         run(nfpm, "package", "--config", config, "--packager", kind, "--target", target)
-        qualify_package(kind, target, app, version, scratch, viewer)
+        qualify_package(kind, target, app, version, scratch)
 
 
 def prepare_cli(project, app, description, version, target, system, arch, scratch, java_home):
@@ -233,8 +234,13 @@ def prepare_viewer(version, target, system, arch, scratch):
     prepare_legal(input_dir, install / "lib", jdk)
     shutil.copytree(install / "licenses", input_dir / "licenses", dirs_exist_ok=True)
     images = scratch / "images"
+    bundle_version = ".".join(version.split(".")[:3])
+    if system == "macos":
+        # jpackage requires a positive major component for macOS application bundles.
+        build_id = version.split(".")[3].split("-")[0]
+        bundle_version = ".".join(str(int(part)) for part in (build_id[:2], build_id[2:6], build_id[6:]))
     args = [tools / ("jpackage" + suffix), "--type", "app-image", "--name", VIEWER,
-            "--input", input_dir, "--dest", images, "--app-version", ".".join(version.split(".")[:3]),
+            "--input", input_dir, "--dest", images, "--app-version", bundle_version,
             "--main-jar", f"viewer-{version}.jar",
             "--main-class", "com.twopiexpressions.diaglog.viewer.DiagLogViewer",
             "--java-options", "--module-path=$APPDIR/fx", "--java-options", "--add-modules=javafx.controls",
