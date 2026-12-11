@@ -91,7 +91,7 @@ pluginManagement {
 
 Use the same plugin ID in the consumer's `plugins` block, with the version
 omitted. For a test that uses a packaged artifact, follow the staging
-instructions. [Build and release](docs/releasing.md)
+instructions. [Build and release](docs/contributors/releasing.md)
 
 ## Project routes
 
@@ -103,4 +103,4 @@ instructions. [Build and release](docs/releasing.md)
 
 [How Gradle Build Identity came to be](docs/provenance.md)
 
-[Build and release](docs/releasing.md)
+[Build and release](docs/contributors/releasing.md)

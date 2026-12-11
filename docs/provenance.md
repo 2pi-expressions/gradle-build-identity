@@ -46,7 +46,7 @@ exceptions, and kept the plugin independent of other build conventions so it
 can be applied early. The release procedure stages the plugin and its marker
 from a reviewed tag. I looked closely at the rules and the main implementation
 decisions. My own line-by-line review covered part of the implementation.
-[Read the identity contract](identity.md) · [Build and release](releasing.md)
+[Read the identity contract](identity.md) · [Build and release](contributors/releasing.md)
 
 ## Using the build information
 
